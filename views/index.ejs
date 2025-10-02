@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VNPay Demo Store - Trang chủ</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <div class="header-content">
+          <div class="logo"><i class="fas fa-store"></i> VNPay Demo Store</div>
+          <nav>
+            <ul>
+              <li>
+                <a href="/"><i class="fas fa-home"></i> Trang chủ</a>
+              </li>
+              <li>
+                <a href="#"><i class="fas fa-shopping-cart"></i> Giỏ hàng</a>
+              </li>
+              <li>
+                <a href="#"><i class="fas fa-user"></i> Tài khoản</a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="container">
+        <div class="hero">
+          <h1>
+            <i class="fas fa-shopping-bag"></i> Chào mừng đến với VNPay Demo
+            Store
+          </h1>
+          <p>
+            Website demo để test tích hợp thanh toán VNPay với các sản phẩm công
+            nghệ hàng đầu
+          </p>
+        </div>
+
+        <div class="products-grid">
+          <% products.forEach(product => { %>
+          <div class="product-card">
+            <img
+              src="<%= product.image %>"
+              alt="<%= product.name %>"
+              class="product-image"
+            />
+            <div class="product-name"><%= product.name %></div>
+            <div class="product-price">
+              <%= product.price.toLocaleString('vi-VN') %>đ
+            </div>
+            <a href="/product/<%= product.id %>" class="btn btn-primary">
+              <i class="fas fa-eye"></i> Xem chi tiết
+            </a>
+          </div>
+          <% }) %>
+        </div>
+
+        <div
+          style="
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-top: 2rem;
+          "
+        >
+          <h3><i class="fas fa-info-circle"></i> Hướng dẫn test VNPay</h3>
+          <div style="margin-top: 1rem">
+            <h4>Thông tin test VNPay Sandbox:</h4>
+            <ul style="margin-left: 2rem; margin-top: 1rem">
+              <li><strong>Số thẻ:</strong> 9704198526191432198</li>
+              <li><strong>Tên chủ thẻ:</strong> NGUYEN VAN A</li>
+              <li><strong>Ngày phát hành:</strong> 07/15</li>
+              <li><strong>Mật khẩu OTP:</strong> 123456</li>
+            </ul>
+            <p style="margin-top: 1rem; color: #666">
+              <i class="fas fa-exclamation-triangle"></i>
+              Đây là thông tin thẻ test, chỉ sử dụng trong môi trường sandbox
+              của VNPay.
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="container">
+        <p>
+          &copy; 2024 VNPay Demo Store. Đây là website demo để test tích hợp
+          thanh toán VNPay.
+        </p>
+        <p>Được phát triển với Node.js và Express.js</p>
+      </div>
+    </footer>
+
+    <script>
+      // Format currency
+      function formatCurrency(amount) {
+        return new Intl.NumberFormat("vi-VN", {
+          style: "currency",
+          currency: "VND",
+        }).format(amount);
+      }
+
+      // Update all price elements
+      document.addEventListener("DOMContentLoaded", function () {
+        const priceElements = document.querySelectorAll(
+          ".price, .product-price"
+        );
+        priceElements.forEach((element) => {
+          const price = parseInt(element.textContent.replace(/[^\d]/g, ""));
+          if (!isNaN(price)) {
+            element.textContent = formatCurrency(price);
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

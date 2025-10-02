@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VNPay Demo Store - <%= product.name %></title>
+    <link rel="stylesheet" href="/style.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <div class="header-content">
+          <div class="logo"><i class="fas fa-store"></i> VNPay Demo Store</div>
+          <nav>
+            <ul>
+              <li>
+                <a href="/"><i class="fas fa-home"></i> Trang chủ</a>
+              </li>
+              <li>
+                <a href="#"><i class="fas fa-shopping-cart"></i> Giỏ hàng</a>
+              </li>
+              <li>
+                <a href="#"><i class="fas fa-user"></i> Tài khoản</a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="container">
+        <div class="product-detail">
+          <div>
+            <img
+              src="<%= product.image %>"
+              alt="<%= product.name %>"
+              class="product-detail-image"
+            />
+          </div>
+
+          <div class="product-info">
+            <h1><%= product.name %></h1>
+            <div class="price">
+              <%= product.price.toLocaleString('vi-VN') %>đ
+            </div>
+
+            <div class="product-description">
+              <h3><i class="fas fa-list"></i> Mô tả sản phẩm</h3>
+              <p>
+                Đây là sản phẩm chất lượng cao với công nghệ tiên tiến nhất. Sản
+                phẩm được bảo hành chính hãng và có dịch vụ hỗ trợ khách hàng
+                24/7.
+              </p>
+
+              <ul style="margin-top: 1rem; margin-left: 2rem">
+                <li>Chất lượng cao, bền bỉ</li>
+                <li>Công nghệ tiên tiến</li>
+                <li>Bảo hành chính hãng</li>
+                <li>Hỗ trợ khách hàng 24/7</li>
+                <li>Giao hàng nhanh chóng</li>
+              </ul>
+            </div>
+
+            <div class="payment-form">
+              <h3><i class="fas fa-credit-card"></i> Thanh toán với VNPay</h3>
+              <form action="/create_payment_url" method="POST" id="paymentForm">
+                <input
+                  type="hidden"
+                  name="amount"
+                  value="<%= product.price %>"
+                />
+                <input
+                  type="hidden"
+                  name="orderInfo"
+                  value="Thanh toan san pham <%= product.name %>"
+                />
+
+                <div class="form-group">
+                  <label for="customerName"
+                    ><i class="fas fa-user"></i> Họ và tên:</label
+                  >
+                  <input
+                    type="text"
+                    id="customerName"
+                    name="customerName"
+                    required
+                    placeholder="Nhập họ và tên của bạn"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="customerPhone"
+                    ><i class="fas fa-phone"></i> Số điện thoại:</label
+                  >
+                  <input
+                    type="tel"
+                    id="customerPhone"
+                    name="customerPhone"
+                    required
+                    placeholder="Nhập số điện thoại"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="customerEmail"
+                    ><i class="fas fa-envelope"></i> Email:</label
+                  >
+                  <input
+                    type="email"
+                    id="customerEmail"
+                    name="customerEmail"
+                    required
+                    placeholder="Nhập email của bạn"
+                  />
+                </div>
+
+                <div class="form-group">
+                  <label for="orderType"
+                    ><i class="fas fa-tag"></i> Loại đơn hàng:</label
+                  >
+                  <select id="orderType" name="orderType">
+                    <option value="other">Khác</option>
+                    <option value="billpayment">Thanh toán hóa đơn</option>
+                    <option value="topup">Nạp tiền</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="locale"
+                    ><i class="fas fa-language"></i> Ngôn ngữ:</label
+                  >
+                  <select id="locale" name="locale">
+                    <option value="vn">Tiếng Việt</option>
+                    <option value="en">English</option>
+                  </select>
+                </div>
+
+                <button
+                  type="submit"
+                  class="btn btn-success"
+                  style="width: 100%; font-size: 1.1rem; padding: 15px"
+                >
+                  <i class="fas fa-credit-card"></i> Thanh toán ngay
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top: 2rem; text-align: center">
+          <a href="/" class="btn btn-primary">
+            <i class="fas fa-arrow-left"></i> Quay lại trang chủ
+          </a>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <div class="container">
+        <p>
+          &copy; 2024 VNPay Demo Store. Đây là website demo để test tích hợp
+          thanh toán VNPay.
+        </p>
+        <p>Được phát triển với Node.js và Express.js</p>
+      </div>
+    </footer>
+
+    <script>
+      // Format currency
+      function formatCurrency(amount) {
+        return new Intl.NumberFormat("vi-VN", {
+          style: "currency",
+          currency: "VND",
+        }).format(amount);
+      }
+
+      // Update all price elements
+      document.addEventListener("DOMContentLoaded", function () {
+        const priceElements = document.querySelectorAll(
+          ".price, .product-price"
+        );
+        priceElements.forEach((element) => {
+          const price = parseInt(element.textContent.replace(/[^\d]/g, ""));
+          if (!isNaN(price)) {
+            element.textContent = formatCurrency(price);
+          }
+        });
+      });
+
+      // Payment form handler
+      document
+        .getElementById("paymentForm")
+        .addEventListener("submit", function (e) {
+          const submitBtn = this.querySelector('button[type="submit"]');
+          submitBtn.innerHTML =
+            '<i class="fas fa-spinner fa-spin"></i> Đang xử lý...';
+          submitBtn.disabled = true;
+        });
+    </script>
+  </body>
+</html>

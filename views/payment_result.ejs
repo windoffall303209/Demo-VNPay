@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VNPay Demo Store - Kết quả thanh toán</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <div class="header-content">
+          <div class="logo"><i class="fas fa-store"></i> VNPay Demo Store</div>
+          <nav>
+            <ul>
+              <li>
+                <a href="/"><i class="fas fa-home"></i> Trang chủ</a>
+              </li>
+              <li>
+                <a href="#"><i class="fas fa-shopping-cart"></i> Giỏ hàng</a>
+              </li>
+              <li>
+                <a href="#"><i class="fas fa-user"></i> Tài khoản</a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="container">
+        <div class="payment-result">
+          <% if (success) { %>
+          <div class="success-icon">
+            <i class="fas fa-check-circle"></i>
+          </div>
+          <h2 style="color: #27ae60">Thanh toán thành công!</h2>
+          <p>
+            Cảm ơn bạn đã mua hàng. Đơn hàng của bạn đã được xử lý thành công.
+          </p>
+          <% } else { %>
+          <div class="error-icon">
+            <i class="fas fa-times-circle"></i>
+          </div>
+          <h2 style="color: #e74c3c">Thanh toán thất bại!</h2>
+          <p><%= message %></p>
+          <% } %>
+
+          <div class="payment-details">
+            <h4><i class="fas fa-receipt"></i> Chi tiết giao dịch</h4>
+            <p><strong>Mã đơn hàng:</strong> <%= orderId %></p>
+
+            <% if (vnp_Params.vnp_Amount) { %>
+            <p>
+              <strong>Số tiền:</strong> <%= parseInt(vnp_Params.vnp_Amount /
+              100).toLocaleString('vi-VN') %>đ
+            </p>
+            <% } %> <% if (vnp_Params.vnp_OrderInfo) { %>
+            <p>
+              <strong>Thông tin đơn hàng:</strong> <%= vnp_Params.vnp_OrderInfo
+              %>
+            </p>
+            <% } %> <% if (vnp_Params.vnp_TransactionNo) { %>
+            <p>
+              <strong>Mã giao dịch VNPay:</strong> <%=
+              vnp_Params.vnp_TransactionNo %>
+            </p>
+            <% } %> <% if (vnp_Params.vnp_BankCode) { %>
+            <p><strong>Ngân hàng:</strong> <%= vnp_Params.vnp_BankCode %></p>
+            <% } %> <% if (vnp_Params.vnp_PayDate) { %>
+            <p>
+              <strong>Thời gian thanh toán:</strong> <%= vnp_Params.vnp_PayDate
+              %>
+            </p>
+            <% } %> <% if (vnp_Params.vnp_ResponseCode) { %>
+            <p>
+              <strong>Mã phản hồi:</strong> <%= vnp_Params.vnp_ResponseCode %>
+            </p>
+            <% } %>
+          </div>
+
+          <div style="margin-top: 2rem">
+            <a href="/" class="btn btn-primary">
+              <i class="fas fa-home"></i> Về trang chủ
+            </a>
+
+            <% if (success) { %>
+            <a
+              href="#"
+              class="btn btn-success"
+              style="margin-left: 1rem"
+              onclick="window.print()"
+            >
+              <i class="fas fa-print"></i> In hóa đơn
+            </a>
+            <% } else { %>
+            <a
+              href="javascript:history.back()"
+              class="btn btn-danger"
+              style="margin-left: 1rem"
+            >
+              <i class="fas fa-redo"></i> Thử lại
+            </a>
+            <% } %>
+          </div>
+        </div>
+
+        <% if (success) { %>
+        <div
+          style="
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 2rem;
+          "
+        >
+          <h4><i class="fas fa-info-circle"></i> Thông tin quan trọng</h4>
+          <ul style="margin-left: 2rem; margin-top: 0.5rem">
+            <li>Đơn hàng của bạn sẽ được xử lý trong vòng 24 giờ</li>
+            <li>Bạn sẽ nhận được email xác nhận trong thời gian sớm nhất</li>
+            <li>Liên hệ hotline: 1900-xxxx để được hỗ trợ</li>
+            <li>Thời gian giao hàng: 2-3 ngày làm việc</li>
+          </ul>
+        </div>
+        <% } %>
+      </div>
+    </main>
+
+    <footer>
+      <div class="container">
+        <p>
+          &copy; 2024 VNPay Demo Store. Đây là website demo để test tích hợp
+          thanh toán VNPay.
+        </p>
+        <p>Được phát triển với Node.js và Express.js</p>
+      </div>
+    </footer>
+
+    <script>
+      // Auto redirect after 30 seconds if payment failed
+      <% if (!success) { %>
+      setTimeout(function() {
+          if (confirm('Bạn có muốn quay về trang chủ không?')) {
+              window.location.href = '/';
+          }
+      }, 30000);
+      <% } %>
+
+      // Confetti effect for successful payment
+      <% if (success) { %>
+      document.addEventListener('DOMContentLoaded', function() {
+          // Simple confetti effect
+          for (let i = 0; i < 50; i++) {
+              createConfetti();
+          }
+      });
+
+      function createConfetti() {
+          const confetti = document.createElement('div');
+          confetti.style.position = 'fixed';
+          confetti.style.left = Math.random() * 100 + 'vw';
+          confetti.style.top = '-10px';
+          confetti.style.width = '10px';
+          confetti.style.height = '10px';
+          confetti.style.backgroundColor = ['#ff6b6b', '#4ecdc4', '#45b7d1', '#96ceb4', '#feca57'][Math.floor(Math.random() * 5)];
+          confetti.style.borderRadius = '50%';
+          confetti.style.pointerEvents = 'none';
+          confetti.style.zIndex = '9999';
+
+          document.body.appendChild(confetti);
+
+          const animation = confetti.animate([
+              { transform: 'translateY(-10px) rotate(0deg)', opacity: 1 },
+              { transform: 'translateY(100vh) rotate(360deg)', opacity: 0 }
+          ], {
+              duration: Math.random() * 3000 + 2000,
+              easing: 'cubic-bezier(0.5, 0, 0.5, 1)'
+          });
+
+          animation.onfinish = () => confetti.remove();
+      }
+      <% } %>
+    </script>
+  </body>
+</html>
