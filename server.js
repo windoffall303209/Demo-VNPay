@@ -2,14 +2,53 @@ const express = require("express");
 const crypto = require("crypto");
 const moment = require("moment");
 const qs = require("qs");
+const helmet = require("helmet");
+const compression = require("compression");
+const cors = require("cors");
 const config = require("./config");
 
 const app = express();
 
-// Middleware
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use(express.static("public"));
+// Security middleware
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com"],
+        scriptSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", "data:", "https:", "http:"],
+        fontSrc: ["'self'", "https://cdnjs.cloudflare.com"],
+        connectSrc: ["'self'"],
+      },
+    },
+  })
+);
+
+// Compression middleware
+app.use(compression());
+
+// CORS middleware
+app.use(
+  cors({
+    origin:
+      process.env.NODE_ENV === "production"
+        ? ["https://yourdomain.com"] // Thay bằng domain thực của bạn
+        : ["http://localhost:3000"],
+    credentials: true,
+  })
+);
+
+// Body parsing middleware
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+
+// Static files
+app.use(
+  express.static("public", {
+    maxAge: process.env.NODE_ENV === "production" ? "1d" : 0,
+  })
+);
 
 // Set view engine
 app.set("view engine", "ejs");
@@ -71,45 +110,89 @@ app.get("/product/:id", (req, res) => {
   res.render("product", { product });
 });
 
+// Debug route to check VNPay config
+app.get("/debug/vnpay", (req, res) => {
+  res.json({
+    vnp_TmnCode: config.vnp_TmnCode,
+    vnp_Url: config.vnp_Url,
+    vnp_ReturnUrl: config.vnp_ReturnUrl,
+    vnp_IpnUrl: config.vnp_IpnUrl,
+    hasHashSecret: !!config.vnp_HashSecret,
+    hashSecretLength: config.vnp_HashSecret ? config.vnp_HashSecret.length : 0,
+    isProduction: config.isProduction,
+  });
+});
+
 // VNPay payment processing
 app.post("/create_payment_url", (req, res) => {
-  const { amount, orderInfo, orderType = "other", locale = "vn" } = req.body;
+  try {
+    console.log("=== VNPay Payment Request ===");
+    console.log("Request body:", req.body);
 
-  const date = new Date();
-  const createDate = moment(date).format("YYYYMMDDHHmmss");
-  const orderId = moment(date).format("DDHHmmss");
+    const { amount, orderInfo, orderType = "other", locale = "vn" } = req.body;
 
-  const ipAddr =
-    req.headers["x-forwarded-for"] ||
-    req.connection.remoteAddress ||
-    req.socket.remoteAddress ||
-    req.connection.socket.remoteAddress;
+    // Validate required fields
+    if (!amount || !orderInfo) {
+      return res.status(400).json({
+        error: "Missing required fields: amount, orderInfo",
+      });
+    }
 
-  let vnp_Params = {};
-  vnp_Params["vnp_Version"] = "2.1.0";
-  vnp_Params["vnp_Command"] = "pay";
-  vnp_Params["vnp_TmnCode"] = config.vnp_TmnCode;
-  vnp_Params["vnp_Locale"] = locale;
-  vnp_Params["vnp_CurrCode"] = "VND";
-  vnp_Params["vnp_TxnRef"] = orderId;
-  vnp_Params["vnp_OrderInfo"] = orderInfo;
-  vnp_Params["vnp_OrderType"] = orderType;
-  vnp_Params["vnp_Amount"] = amount * 100;
-  vnp_Params["vnp_ReturnUrl"] = config.vnp_ReturnUrl;
-  vnp_Params["vnp_IpAddr"] = ipAddr;
-  vnp_Params["vnp_CreateDate"] = createDate;
+    const date = new Date();
+    const createDate = moment(date).format("YYYYMMDDHHmmss");
+    const orderId = moment(date).format("DDHHmmss");
 
-  vnp_Params = sortObject(vnp_Params);
+    // Get client IP
+    const ipAddr =
+      req.headers["x-forwarded-for"] ||
+      req.connection.remoteAddress ||
+      req.socket.remoteAddress ||
+      (req.connection.socket ? req.connection.socket.remoteAddress : null) ||
+      "127.0.0.1";
 
-  const signData = qs.stringify(vnp_Params, { encode: false });
-  const hmac = crypto.createHmac("sha512", config.vnp_HashSecret);
-  const signed = hmac.update(Buffer.from(signData, "utf-8")).digest("hex");
-  vnp_Params["vnp_SecureHash"] = signed;
+    let vnp_Params = {};
+    vnp_Params["vnp_Version"] = "2.1.0";
+    vnp_Params["vnp_Command"] = "pay";
+    vnp_Params["vnp_TmnCode"] = config.vnp_TmnCode;
+    vnp_Params["vnp_Locale"] = locale;
+    vnp_Params["vnp_CurrCode"] = "VND";
+    vnp_Params["vnp_TxnRef"] = orderId;
+    vnp_Params["vnp_OrderInfo"] = orderInfo;
+    vnp_Params["vnp_OrderType"] = orderType;
+    vnp_Params["vnp_Amount"] = parseInt(amount) * 100; // Ensure integer
+    vnp_Params["vnp_ReturnUrl"] = config.vnp_ReturnUrl;
+    vnp_Params["vnp_IpAddr"] = ipAddr;
+    vnp_Params["vnp_CreateDate"] = createDate;
 
-  const vnpUrl =
-    config.vnp_Url + "?" + qs.stringify(vnp_Params, { encode: false });
+    // Add bank code for direct payment (optional)
+    // vnp_Params['vnp_BankCode'] = 'NCB';
 
-  res.redirect(vnpUrl);
+    console.log("VNPay params before sorting:", vnp_Params);
+
+    vnp_Params = sortObject(vnp_Params);
+
+    const signData = qs.stringify(vnp_Params, { encode: false });
+    console.log("Sign data:", signData);
+
+    const hmac = crypto.createHmac("sha512", config.vnp_HashSecret);
+    const signed = hmac.update(Buffer.from(signData, "utf-8")).digest("hex");
+    vnp_Params["vnp_SecureHash"] = signed;
+
+    console.log("Generated signature:", signed);
+
+    const vnpUrl =
+      config.vnp_Url + "?" + qs.stringify(vnp_Params, { encode: false });
+    console.log("Final VNPay URL:", vnpUrl);
+    console.log("=== End VNPay Request ===");
+
+    res.redirect(vnpUrl);
+  } catch (error) {
+    console.error("VNPay payment error:", error);
+    res.status(500).json({
+      error: "Internal server error",
+      message: error.message,
+    });
+  }
 });
 
 // VNPay return URL handler
